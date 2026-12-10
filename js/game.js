@@ -262,9 +262,16 @@ export class Game {
     const choices = makeChoices(q, w.maggots.length);
 
     // Give the answer to a maggot that's fully on-screen and not where the child just tapped
-    const settled = w.maggots.filter((m) => !m.entering);
+    const b = w.bounds;
+    const inside = (m) => m.pts.every((p) => p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h);
+    const settled = w.maggots.filter((m) => !m.entering && inside(m));
     let pool = settled.filter((m) => !this.lastTap || Math.hypot(m.center.x - this.lastTap.x, m.center.y - this.lastTap.y) > 160);
-    if (!pool.length) pool = settled.length ? settled : w.maggots;
+    if (!pool.length) pool = settled;
+    if (!pool.length) {
+      // Fallback: the maggot whose middle is furthest inside the play area
+      const depth = (m) => Math.min(m.center.x - b.x, b.x + b.w - m.center.x, m.center.y - b.y, b.y + b.h - m.center.y);
+      pool = [w.maggots.reduce((a, m) => (depth(m) > depth(a) ? m : a))];
+    }
     const answerMaggot = pool[Math.floor(Math.random() * pool.length)];
     const others = choices.filter((n) => n !== q.answer);
     for (const m of w.maggots) {

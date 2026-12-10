@@ -1,6 +1,6 @@
 // Offline support: precache the whole app so it runs without a connection.
 // Bump VERSION whenever files change so old caches are cleared.
-const VERSION = 'mm-v1';
+const VERSION = 'mm-v2';
 const FILES = [
   './',
   'index.html',

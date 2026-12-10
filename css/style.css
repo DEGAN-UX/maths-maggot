@@ -276,6 +276,12 @@ button:active { transform: scale(0.95); }
 .res-grid b { display: block; color: var(--text); font-size: 28px; }
 .res-badges { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .res-badges .badge { animation: starpop 0.6s cubic-bezier(.3, 1.8, .6, 1) both; }
+/* Compact chips on the results card so the buttons stay on screen */
+.res-badges .badge { display: flex; flex-direction: row; align-items: center; gap: 6px; padding: 6px 12px; width: auto; min-width: 0; }
+.res-badges .badge .icon { font-size: 26px; }
+.res-badges .badge .name { font-size: 16px; }
+.res-badges .badge .desc { display: none; }
+.res-badges .badge .desc.unlock { display: inline; }
 .results-hof { margin-top: 10px; text-align: left; }
 .results-hof h3 { margin: 4px 0; color: var(--gold); }
 .results-hof small { color: var(--muted); font-weight: 400; }

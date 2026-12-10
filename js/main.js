@@ -307,7 +307,7 @@ function showResults(result, settings, { rank, entry, newBadges, prevPoints, new
 
   const unlocked = SKINS.filter((s) => s.cost > prevPoints && s.cost <= P().lifetimePoints);
   let badgeHtml = newBadges.map((b) => badgeCard(b, true)).join('');
-  badgeHtml += unlocked.map((s) => `<div class="badge"><div class="icon">🐛</div><div class="name">${s.name[getLang()]}</div><div class="desc">🔓</div></div>`).join('');
+  badgeHtml += unlocked.map((s) => `<div class="badge"><div class="icon">🐛</div><div class="name">${s.name[getLang()]}</div><div class="desc unlock">🔓</div></div>`).join('');
   $('#res-badges').innerHTML = badgeHtml ? `<div style="width:100%;color:var(--gold);font-size:22px">${t('newBadges')}</div>${badgeHtml}` : '';
   renderUnlock($('#res-unlock'));
   $('#res-hof-sub').textContent = modeLabel(settings);
