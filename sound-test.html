@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maths Maggots – Sound test</title>
+<style>
+  body { background:#120c08; color:#f3e6c8; font-family: system-ui, sans-serif; padding: 24px; }
+  h1 { margin-top: 0; }
+  h2 { margin: 24px 0 8px; font-size: 18px; color: #c9b48a; }
+  .grid { display:flex; flex-wrap:wrap; gap:10px; }
+  button { font-size:18px; padding:14px 18px; border-radius:12px; border:0; background:#3b2a1c; color:#fff3d6; cursor:pointer; }
+  button:active { transform: scale(0.96); }
+  button.music { background:#5a2140; }
+  small { color:#9c8a6a; display:block; margin-top:24px; }
+</style>
+</head>
+<body>
+<h1>🐛 Sound test</h1>
+
+<h2>Downloaded squish samples (CC0, “Squish Sounds Effects” by EZduzziteh, OpenGameArt)</h2>
+<div class="grid" id="samples"></div>
+
+<h2>In-game squish (random sample + random pitch + low thump)</h2>
+<div class="grid"><button data-fx="squish">Squish (game mix)</button></div>
+
+<h2>Generated effects</h2>
+<div class="grid">
+  <button data-fx="angry">Angry maggot (wrong tap)</button>
+  <button data-fx="correct0">Correct ding (combo 0)</button>
+  <button data-fx="correct5">Correct ding (combo 5)</button>
+  <button data-fx="correct12">Correct ding (combo 12)</button>
+  <button data-fx="celebrate">Number lands after “=”</button>
+  <button data-fx="golden">Golden maggot jackpot</button>
+  <button data-fx="countdown">Countdown 3-2-1-GO</button>
+  <button data-fx="tick">Final-seconds tick</button>
+  <button data-fx="timeUp">Time’s up</button>
+  <button data-fx="fanfare">End fanfare</button>
+  <button data-fx="badge">Badge unlocked</button>
+  <button data-fx="click">Button click</button>
+</div>
+
+<h2>Nervous background music</h2>
+<div class="grid">
+  <button class="music" data-fx="musicStart">▶ Play music</button>
+  <button class="music" data-fx="musicPanic">⚡ Final-seconds intensity</button>
+  <button class="music" data-fx="musicCalm">↘ Normal intensity</button>
+  <button class="music" data-fx="musicStop">■ Stop music</button>
+  <button class="music" data-fx="speakSum">🗣 Read a sum (music ducks)</button>
+</div>
+<label style="display:block;margin-top:10px">Music volume
+  <input id="mvol" type="range" min="0" max="1" step="0.05" value="0.35">
+</label>
+
+<small>All generated sounds are synthesised live with the Web Audio API (no files).</small>
+
+<script type="module">
+  import { audio } from './js/audio.js';
+  const names = ['squish_01', 'squish_02', 'squish_03', 'squish_04', 'squishpop', 'squishsplat_impact'];
+  const samples = document.getElementById('samples');
+  names.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.dataset.sample = i;
+    samples.appendChild(b);
+  });
+  const fx = {
+    squish: () => audio.squish(),
+    angry: () => audio.angry(),
+    correct0: () => audio.correct(0),
+    correct5: () => audio.correct(5),
+    correct12: () => audio.correct(12),
+    celebrate: () => audio.celebrate(),
+    golden: () => audio.golden(),
+    countdown: () => {
+      [0, 1, 2].forEach((i) => setTimeout(() => audio.countdown(false), i * 800));
+      setTimeout(() => audio.countdown(true), 2400);
+    },
+    tick: () => [0, 1, 2, 3, 4].forEach((i) => setTimeout(() => audio.tick(), i * 1000)),
+    timeUp: () => audio.timeUp(),
+    fanfare: () => audio.fanfare(),
+    badge: () => audio.badge(),
+    click: () => audio.click(),
+    musicStart: () => audio.startMusic(),
+    musicPanic: () => audio.setIntensity(1),
+    musicCalm: () => audio.setIntensity(0),
+    musicStop: () => audio.stopMusic(),
+    speakSum: () => {
+      if (!('speechSynthesis' in window)) return;
+      const u = new SpeechSynthesisUtterance('7 times 8');
+      u.lang = 'en-GB';
+      u.rate = 0.95;
+      u.onend = u.onerror = () => audio.setSpeaking(false);
+      audio.setSpeaking(true);
+      speechSynthesis.speak(u);
+    },
+  };
+  document.getElementById('mvol').addEventListener('input', (e) => audio.setMusicVolume(Number(e.target.value)));
+  document.body.addEventListener('click', async (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    audio.unlock();
+    await audio._loading;
+    if (btn.dataset.sample != null) audio.playSquishSample(Number(btn.dataset.sample));
+    else fx[btn.dataset.fx]?.();
+  });
+</script>
+</body>
+</html>
