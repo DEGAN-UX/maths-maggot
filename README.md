@@ -9,6 +9,7 @@ A sum (+ − × ÷) appears at the top of the screen. Wriggling maggots crawl ar
 ## Features
 
 - **Two game modes** – *Timed* (30 s – 5 min, score as many points as possible) or *Stopwatch* (squash 10 / 15 / 20 as fast as possible).
+- **A swarming background** – a crowd of ~150 small maggots wriggles deeper in the soil (it thins itself out automatically on slow devices).
 - **Hall of Fame** – a top-ten list for every mode/length, with name entry (in capitals).
 - **Configurable difficulty** – Easy / Medium / Hard presets or custom ranges per operation (times tables, largest numbers).
 - **Gamification** – combo multipliers, speed bonuses, golden maggots (3× points), badges, unlockable maggot skins, day streaks, personal bests.

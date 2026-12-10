@@ -11,7 +11,7 @@ const $ = (sel) => document.querySelector(sel);
 const S = () => store.settings;
 const P = () => store.progress;
 
-const world = new World({ bg: $('#bg-canvas'), game: $('#game-canvas'), fx: $('#fx-canvas') });
+const world = new World({ bg: $('#bg-canvas'), crowd: $('#crowd-canvas'), game: $('#game-canvas'), fx: $('#fx-canvas') });
 let game = null;
 let wakeLock = null;
 let demoTimer = null;

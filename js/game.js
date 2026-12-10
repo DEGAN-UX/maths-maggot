@@ -8,16 +8,20 @@ import { t, fmtTime } from './i18n.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const TAP_TOLERANCE = 24;
+const CROWD_SHADES = [0.25, 0.36, 0.48];
 
 // The world owns the canvases, maggots and render loop (used by the title screen too).
 export class World {
-  constructor({ bg, game, fx }) {
+  constructor({ bg, crowd, game, fx }) {
     this.bgCanvas = bg;
+    this.crowdCanvas = crowd;
+    this.crowdCtx = crowd.getContext('2d');
     this.canvas = game;
     this.fxCanvas = fx;
     this.ctx = game.getContext('2d');
     this.fxCtx = fx.getContext('2d');
     this.maggots = [];
+    this.crowd = [];
     this.splats = [];
     this.fx = new Effects();
     this.skin = skinById('classic');
@@ -30,8 +34,11 @@ export class World {
     window.addEventListener('resize', () => this.resize());
     this.canvas.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      this.scatterCrowd(e.clientX, e.clientY);
       this.onTap?.(e.clientX, e.clientY);
     });
+    this._frameAvg = 1 / 60;
+    this._slowT = 0;
     this._last = performance.now();
     requestAnimationFrame((ts) => this._frame(ts));
   }
@@ -45,7 +52,68 @@ export class World {
       c.height = Math.round(this.h * this.dpr);
     }
     drawSoil(this.bgCanvas, this.w, this.h, this.dpr);
+    // The crowd sits "deeper in the soil", so a lower resolution is fine and much cheaper.
+    this.crowdScale = Math.min(1, this.dpr);
+    this.crowdCanvas.width = Math.round(this.w * this.crowdScale);
+    this.crowdCanvas.height = Math.round(this.h * this.crowdScale);
     this.maggotLength = Math.max(110, Math.min(190, Math.min(this.w, this.h) * 0.21));
+    this.populateCrowd();
+  }
+
+  // Background swarm: small, dim, untappable maggots deeper in the soil.
+  // ~150 on a 1280×800 screen, scaled by area.
+  populateCrowd() {
+    const n = Math.round(Math.max(60, Math.min(200, (150 * this.w * this.h) / (1280 * 800))));
+    this.crowd = [];
+    for (let i = 0; i < n; i++) {
+      const m = new Maggot({ x: rand(0, this.w), y: rand(0, this.h), length: this.maggotLength * rand(0.38, 0.62) });
+      m.shade = Math.floor(rand(0, CROWD_SHADES.length));
+      this.crowd.push(m);
+    }
+  }
+
+  scatterCrowd(x, y, radius = 200) {
+    for (const m of this.crowd) {
+      const c = m.pts[8];
+      if (Math.abs(c.x - x) < radius && Math.abs(c.y - y) < radius) m.scare(x, y, rand(0.6, 1.4));
+    }
+  }
+
+  // If a slow device can't keep up, thin the crowd out rather than judder.
+  _adaptCrowd(rawDt) {
+    this._frameAvg += (rawDt - this._frameAvg) * 0.05;
+    this._slowT = this._frameAvg > 1 / 40 ? this._slowT + rawDt : 0;
+    if (this._slowT > 1.5 && this.crowd.length > 30) {
+      this.crowd.length = Math.max(30, Math.floor(this.crowd.length * 0.75));
+      this._slowT = 0;
+      this._frameAvg = 1 / 60;
+    }
+  }
+
+  // Batched by shade: a handful of strokes for the whole swarm instead of hundreds.
+  _drawCrowd() {
+    const ctx = this.crowdCtx;
+    const s = this.crowdScale;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const R = this.maggotLength * 0.5 * 0.125;
+    CROWD_SHADES.forEach((alpha, shade) => {
+      ctx.beginPath();
+      for (const m of this.crowd) {
+        if (m.shade !== shade) continue;
+        const p = m.render;
+        ctx.moveTo(p[0].x, p[0].y);
+        for (let i = 1; i < p.length; i++) ctx.lineTo(p[i].x, p[i].y);
+      }
+      ctx.lineWidth = R * 1.7;
+      ctx.strokeStyle = `rgba(165,145,110,${alpha})`;
+      ctx.stroke();
+      ctx.lineWidth = R * 0.55;
+      ctx.strokeStyle = `rgba(240,228,200,${alpha * 0.55})`;
+      ctx.stroke();
+    });
   }
 
   get bounds() {
@@ -103,11 +171,15 @@ export class World {
   }
 
   _frame(ts) {
-    const dt = Math.min(0.05, (ts - this._last) / 1000);
+    const rawDt = (ts - this._last) / 1000;
+    const dt = Math.min(0.05, rawDt);
     this._last = ts;
     if (!this.paused) {
       const b = this.bounds;
+      const all = { x: 0, y: 0, w: this.w, h: this.h };
+      for (const m of this.crowd) m.update(dt, all, []);
       for (const m of this.maggots) m.update(dt, b, this.maggots);
+      if (rawDt < 0.5) this._adaptCrowd(rawDt);
       for (const s of this.splats) s.update(dt);
       this.splats = this.splats.filter((s) => !s.done);
       this.fx.update(dt);
@@ -123,6 +195,7 @@ export class World {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     if (this.shakeT > 0) ctx.translate(rand(-6, 6) * this.shakeT * 4, rand(-6, 6) * this.shakeT * 4);
+    this._drawCrowd();
     for (const s of this.splats) s.draw(ctx);
     for (const m of this.maggots) {
       m.draw(ctx, m.golden ? GOLDEN_SKIN : this.skin, { showNumber: this.showNumbers !== false });
