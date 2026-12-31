@@ -1,3 +1,4 @@
+import { portrait, portraitLoaded } from './knobel.js';
 import { store } from './storage.js';
 import { audio } from './audio.js';
 import { World, Game } from './game.js';
@@ -18,7 +19,7 @@ let demoTimer = null;
 
 // ---------- i18n ----------
 function applyI18n() {
-  setLang(S().lang);
+  setLang(S().lang, S().knobel);
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
@@ -90,7 +91,31 @@ function renderTitle() {
   renderUnlock($('#unlock-progress'));
 }
 
+let previewFrame;
 function startDemo() {
+  const knobel = S().knobel;
+  document.body.classList.toggle('knobel', knobel);
+  $('#classic-btn').setAttribute('aria-pressed', String(!knobel));
+  $('#knobel-btn').setAttribute('aria-pressed', String(knobel));
+  clearInterval(demoTimer);
+  cancelAnimationFrame(previewFrame);
+  world.knobel = knobel;
+  world.resize();
+  if (knobel) {
+    world.populate(0);
+    world.cards = null;
+    world.onTap = null;
+    const ctx = $('#knobel-preview').getContext('2d');
+    portraitLoaded.then(() => portrait(ctx, 0, 0, 480, 1));
+    const start = performance.now();
+    function greet(now) {
+      ctx.clearRect(0, 0, 480, 480);
+      portrait(ctx, 0, 0, 480, (now - start) / 2000);
+      if (now - start < 2100) previewFrame = requestAnimationFrame(greet);
+    }
+    previewFrame = requestAnimationFrame(greet);
+    return;
+  }
   world.topInset = 0;
   world.skin = skinById(P().skin);
   world.populate(Math.min(10, S().maggots));
@@ -106,6 +131,17 @@ function startDemo() {
     audio.angry();
     world.maggots.forEach((o) => o !== m && o.scare(x, y));
   };
+}
+
+for (const [id, knobel] of [['#classic-btn', false], ['#knobel-btn', true]]) {
+  $(id).addEventListener('click', () => {
+    if (S().knobel === knobel) return;
+    S().knobel = knobel;
+    store.save(['settings']);
+    applyI18n();
+    renderTitle();
+    startDemo();
+  });
 }
 
 function goHome() {
@@ -183,6 +219,7 @@ async function play() {
   audio.unlock();
   applyAudioSettings();
   clearInterval(demoTimer);
+  cancelAnimationFrame(previewFrame);
   hide('#screen-title');
   show('#hud');
   await enterFullscreen();

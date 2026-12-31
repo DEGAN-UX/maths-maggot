@@ -3,7 +3,8 @@
 export const HOF_SIZE = 10;
 
 export function hofKey(settings) {
-  return settings.mode === 'timed' ? `timed-${settings.duration}` : `stopwatch-${settings.target}`;
+  const key = settings.mode === 'timed' ? `timed-${settings.duration}` : `stopwatch-${settings.target}`;
+  return settings.knobel ? key + '-knobel' : key;
 }
 
 export function compare(mode, x, y) {

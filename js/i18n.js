@@ -83,7 +83,7 @@ export const STRINGS = {
     noTricky: 'None yet – great job!',
     recentGames: 'Recent games',
     gamesPlayed: 'Games played',
-    totalSquashed: 'Maggots squashed',
+    totalSquashed: 'Questions solved',
     noOps: 'Please enable at least one operation.',
     seconds: 's',
     hofTimedHeader: 'Points',
@@ -175,7 +175,7 @@ export const STRINGS = {
     noTricky: 'Noch keine – super!',
     recentGames: 'Letzte Spiele',
     gamesPlayed: 'Gespielte Spiele',
-    totalSquashed: 'Zerquetschte Maden',
+    totalSquashed: 'Gelöste Aufgaben',
     noOps: 'Bitte mindestens eine Rechenart auswählen.',
     seconds: 's',
     hofTimedHeader: 'Punkte',
@@ -198,8 +198,22 @@ export function fmtTime(ms) {
   return m > 0 ? `${m}:${s.toFixed(1).padStart(4, '0')}` : `${s.toFixed(1)}s`;
 }
 
+const cardLabels = {
+  en: {
+    tagline: 'Tap the card with the right answer!', target: 'Questions to solve',
+    maggotCount: 'Number of cards', squashed: 'Solved',
+    modeStopwatch: n => 'Solve ' + n + ' – race the clock',
+  },
+  de: {
+    tagline: 'Tippe auf die Karte mit der richtigen Antwort!', target: 'Anzahl Aufgaben',
+    maggotCount: 'Anzahl der Karten', squashed: 'Gelöst',
+    modeStopwatch: n => n + ' Aufgaben gegen die Uhr',
+  },
+};
+let cards = false;
 let lang = 'en';
-export function setLang(l) {
+export function setLang(l, knobel = false) {
+  cards = knobel;
   lang = STRINGS[l] ? l : 'en';
   document.documentElement.lang = lang;
 }
@@ -207,6 +221,6 @@ export function getLang() {
   return lang;
 }
 export function t(key, ...args) {
-  const v = STRINGS[lang][key] ?? STRINGS.en[key];
+  const v = (cards ? cardLabels[lang][key] : undefined) ?? STRINGS[lang][key] ?? STRINGS.en[key];
   return typeof v === 'function' ? v(...args) : v;
 }

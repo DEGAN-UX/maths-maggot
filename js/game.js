@@ -1,3 +1,4 @@
+import { Cards } from './knobel.js';
 import { Maggot, Splat } from './maggot.js';
 import { Effects } from './effects.js';
 import { drawSoil } from './background.js';
@@ -51,13 +52,14 @@ export class World {
       c.width = Math.round(this.w * this.dpr);
       c.height = Math.round(this.h * this.dpr);
     }
-    drawSoil(this.bgCanvas, this.w, this.h, this.dpr);
+    if (!this.knobel) drawSoil(this.bgCanvas, this.w, this.h, this.dpr);
     // The crowd sits "deeper in the soil", so a lower resolution is fine and much cheaper.
     this.crowdScale = Math.min(1, this.dpr);
     this.crowdCanvas.width = Math.round(this.w * this.crowdScale);
     this.crowdCanvas.height = Math.round(this.h * this.crowdScale);
     this.maggotLength = Math.max(110, Math.min(190, Math.min(this.w, this.h) * 0.21));
-    this.populateCrowd();
+    if (this.knobel) this.crowd = [];
+    else this.populateCrowd();
   }
 
   // Background swarm: small, dim, untappable maggots deeper in the soil.
@@ -124,6 +126,8 @@ export class World {
   populate(count) {
     this.maggots = [];
     this.splats = [];
+    this.cards = this.knobel ? new Cards() : null;
+    if (this.cards) return;
     const b = this.bounds;
     for (let i = 0; i < count; i++) {
       let x;
@@ -138,6 +142,7 @@ export class World {
   }
 
   spawnFromEdge() {
+    if (this.cards) return;
     const b = this.bounds;
     const L = this.maggotLength;
     const edge = Math.floor(Math.random() * 4);
@@ -154,6 +159,7 @@ export class World {
   }
 
   hitTest(x, y) {
+    if (this.cards) return this.cards.hit(x, y);
     let best = null;
     let bestD = TAP_TOLERANCE;
     for (const m of this.maggots) {
@@ -179,7 +185,8 @@ export class World {
       const all = { x: 0, y: 0, w: this.w, h: this.h };
       for (const m of this.crowd) m.update(dt, all, []);
       for (const m of this.maggots) m.update(dt, b, this.maggots);
-      if (rawDt < 0.5) this._adaptCrowd(rawDt);
+      if (this.cards) this.cards.time += dt;
+      else if (rawDt < 0.5) this._adaptCrowd(rawDt);
       for (const s of this.splats) s.update(dt);
       this.splats = this.splats.filter((s) => !s.done);
       this.fx.update(dt);
@@ -195,7 +202,8 @@ export class World {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.w, this.h);
     if (this.shakeT > 0) ctx.translate(rand(-6, 6) * this.shakeT * 4, rand(-6, 6) * this.shakeT * 4);
-    this._drawCrowd();
+    if (this.cards) this.cards.draw(ctx, this.bounds, this.showNumbers);
+    else if (!this.knobel) this._drawCrowd();
     for (const s of this.splats) s.draw(ctx);
     for (const m of this.maggots) {
       m.draw(ctx, m.golden ? GOLDEN_SKIN : this.skin, { showNumber: this.showNumbers !== false });
@@ -314,7 +322,7 @@ export class Game {
   _renderHud() {
     const h = this.hud;
     h.score.textContent = this.score;
-    h.progress.textContent = this.timed ? '' : `🐛 ${this.correct} / ${this.target}`;
+    h.progress.textContent = this.timed ? '' : `${this.settings.knobel ? '✓' : '🐛'} ${this.correct} / ${this.target}`;
     const mult = this._multiplier();
     h.combo.textContent = mult > 1 ? `×${mult} 🔥` : this.combo > 0 ? `${t('combo')} ${this.combo}` : '';
     h.combo.className = `combo m${mult}`;
@@ -332,6 +340,13 @@ export class Game {
     this.q = q;
     this.qWrong = false;
     this.recent = [q.key, ...this.recent].slice(0, 6);
+    if (w.cards) w.cards.deal(makeChoices(q, this.settings.maggots));
+    else this._assignMaggots(q);
+    this._showQuestion(q);
+  }
+
+  _assignMaggots(q) {
+    const w = this.world;
     const choices = makeChoices(q, w.maggots.length);
 
     // Give the answer to a maggot that's fully on-screen and not where the child just tapped
@@ -354,6 +369,9 @@ export class Game {
     // Occasional golden maggot – random, so it never gives the answer away
     if (Math.random() < 0.25) w.maggots[Math.floor(Math.random() * w.maggots.length)].golden = true;
 
+  }
+
+  _showQuestion(q) {
     this.hud.question.textContent = q.text;
     this.hud.slot.textContent = '?';
     this.hud.slot.classList.remove('filled', 'celebrate');
@@ -409,11 +427,14 @@ export class Game {
     if (!this.qWrong) this.store.recordAnswer(this.q, true, ms);
 
     const c = { ...m.center };
-    audio.squish();
     audio.correct(this.combo);
-    w.splats.push(new Splat(m, golden ? GOLDEN_SKIN : w.skin));
-    w.maggots = w.maggots.filter((o) => o !== m);
-    w.fx.goo(c.x, c.y, (golden ? GOLDEN_SKIN : w.skin).base);
+    if (w.cards) w.cards.react(m, true);
+    else {
+      audio.squish();
+      w.splats.push(new Splat(m, golden ? GOLDEN_SKIN : w.skin));
+      w.maggots = w.maggots.filter((o) => o !== m);
+      w.fx.goo(c.x, c.y, (golden ? GOLDEN_SKIN : w.skin).base);
+    }
     w.fx.text(c.x, c.y - 30, `+${pts}`, { color: golden ? '#ffd54a' : '#9dff8a', size: 44 });
     if (golden) {
       audio.golden();
@@ -457,9 +478,12 @@ export class Game {
       this.qWrong = true;
       this.store.recordAnswer(this.q, false, 0);
     }
-    m.makeAngry();
-    audio.angry();
-    w.shake(0.2);
+    if (w.cards) w.cards.react(m, false);
+    else {
+      m.makeAngry();
+      audio.angry();
+      w.shake(0.2);
+    }
     for (const o of w.maggots) {
       if (o !== m && Math.hypot(o.center.x - x, o.center.y - y) < 300) o.scare(x, y);
     }

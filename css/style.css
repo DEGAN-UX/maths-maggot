@@ -442,3 +442,35 @@ table.stats th { color: var(--muted); font-weight: 400; }
   border-right: 6px solid currentColor;
   box-sizing: border-box;
 }
+
+/* Game selection and Professor Knobel */
+.game-picker {
+  display: flex; border-radius: 40px; padding: 4px; margin-top: 1.4vh;
+  background: #102337; border: 1px solid #ffffff50;
+}
+.game-picker button {
+  padding: .48em 1em; min-height: 42px; font-size: clamp(16px, 2.8vh, 26px);
+  font-weight: 600; border-radius: 40px; background: transparent; color: #fff;
+}
+.game-picker button[aria-pressed=true] { background: #ffda71; color: #122942; }
+.game-picker button:focus-visible { outline: 3px solid white; }
+.logo { font-size: min(10vh, 9vw, 106px); }
+#knobel-preview { display: none; position: static; width: 26vh; height: 26vh; }
+.knobel #knobel-preview { display: block; }
+.knobel #title-text, .knobel #skins-btn, .knobel #unlock-progress,
+.knobel #bg-canvas, .knobel #crowd-canvas { display: none; }
+.knobel {
+  --panel: #082e42; --panel-border: #65bac055; --muted: #bde5e6;
+  background: radial-gradient(ellipse at 25% 42%, #12777d, #073650);
+}
+.knobel #screen-title { background: transparent; }
+.hof-panel { max-height: 100%; overflow: auto; touch-action: pan-y; }
+@media (max-height: 600px) {
+  .title-nav .btn-secondary { padding: 6px 12px; font-size: 16px; }
+  .title-main .btn-play { font-size: 7vh; }
+  .title-main .tagline, .title-main .pill, .title-main .chip { font-size: 14px; }
+  .title-main .unlock-progress { display: none; }
+  .title-main .logo { font-size: 8vh; }
+  #knobel-preview { width: 21vh; height: 21vh; }
+  .game-picker button { min-height: 36px; padding: 4px 12px; }
+}

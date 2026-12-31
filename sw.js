@@ -1,6 +1,6 @@
 // Offline support: precache the whole app so it runs without a connection.
 // Bump VERSION whenever files change so old caches are cleared.
-const VERSION = 'mm-v3';
+const VERSION = 'mm-v4';
 const FILES = [
   './',
   'index.html',
@@ -15,6 +15,8 @@ const FILES = [
   'js/i18n.js',
   'js/maggot.js',
   'js/main.js',
+  'js/knobel.js',
+  'assets/knobel.webp',
   'js/questions.js',
   'js/rewards.js',
   'js/storage.js',

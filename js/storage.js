@@ -16,6 +16,7 @@ function defaultSettings() {
     duration: 60,
     target: 15,
     maggots: 12,
+    knobel: false,
     preset: 'easy',
     difficulty: structuredClone(PRESETS.easy),
     penalty: true,
