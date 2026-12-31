@@ -1,6 +1,6 @@
 // Offline support: precache the whole app so it runs without a connection.
 // Bump VERSION whenever files change so old caches are cleared.
-const VERSION = 'mm-v6';
+const VERSION = 'mm-v7';
 const FILES = [
   './',
   'index.html',
@@ -15,6 +15,7 @@ const FILES = [
   'js/i18n.js',
   'js/maggot.js',
   'js/main.js',
+  'js/updater.js',
   'js/practice.js',
   'js/lesson.js',
   'js/history.js',
@@ -36,37 +37,31 @@ const FILES = [
   'icons/icon-maskable-512.png',
 ];
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+// Download a complete release before offering it. Keep serving the active
+// release until the child is back home and accepts, or all tabs close.
+self.addEventListener('install', event => {
+  const requests = FILES.map(file => new Request(new URL(file, self.registration.scope), { cache: 'reload' }));
+  event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(requests)));
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('message', event => {
+  if (event.data === 'APPLY_UPDATE') event.waitUntil(self.skipWaiting());
+  if (event.data === 'VERSION') event.source?.postMessage({ type: 'MM_VERSION', version: VERSION });
 });
 
-// Network first (so updates arrive immediately), falling back to the cache when
-// offline or when the network is too slow.
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  e.respondWith(
-    caches.open(VERSION).then(async (cache) => {
-      const network = fetch(req).then((res) => {
-        if (res.ok) cache.put(req, res.clone());
-        return res;
-      });
-      const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
-      try {
-        const res = await Promise.race([network, timeout]);
-        if (res) return res;
-      } catch {}
-      const cached = await cache.match(req, { ignoreSearch: true });
-      return cached || network;
-    })
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => /^mm-v[0-9]+$/.test(k) && k !== VERSION).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET' || !req.url.startsWith(self.registration.scope)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(VERSION);
+    return (await cache.match(req, { ignoreSearch: true })) || fetch(req);
+  })());
 });

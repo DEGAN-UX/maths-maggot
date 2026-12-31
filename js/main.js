@@ -1,3 +1,4 @@
+import { setupUpdates } from './updater.js';
 import { Lesson, menu } from './lesson.js';
 import { showProgress } from './progress.js';
 import { portrait, portraitLoaded } from './knobel.js';
@@ -18,10 +19,12 @@ const world = new World({ bg: $('#bg-canvas'), crowd: $('#crowd-canvas'), game: 
 let game = null;
 let wakeLock = null;
 let demoTimer = null;
+let refreshUpdateLabel;
 
 // ---------- i18n ----------
 function applyI18n() {
   setLang(S().lang, S().knobel);
+  refreshUpdateLabel?.();
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = t(el.dataset.i18n);
   });
@@ -645,14 +648,14 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && game && wakeLock === null) requestWakeLock();
 });
 
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-}
-
 await store.load();
 applyI18n();
 applyAudioSettings();
 goHome();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  refreshUpdateLabel = setupUpdates($('#update-app'), $('#screen-title'), () => store.whenSaved());
+}
 
 // Test hook for automated play-testing; only exposed with ?debug in the URL.
 if (new URLSearchParams(location.search).has('debug')) {

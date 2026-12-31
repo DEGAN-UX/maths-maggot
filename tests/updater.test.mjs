@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { setupUpdates } from '../js/updater.js';
+
+test('updater waits for pending writes, activates on demand and only reloads the requesting tab', async () => {
+  const active = {postMessage(){}};
+  const reg = Object.assign(new EventTarget(), {active, update:async()=>{throw Error('offline')}});
+  const sw = Object.assign(new EventTarget(), {controller:active,register:async()=>reg});
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{serviceWorker:sw,onLine:false}});
+  let reloads=0;
+  globalThis.location={reload(){reloads++}};
+  const home={classList:{contains:()=>false}};
+  const button={dataset:{},classList:{remove(){}}};
+  let flush;
+  const pending=new Promise(resolve=>{flush=resolve});
+  setupUpdates(button,home,()=>pending);
+  await Promise.resolve();
+  await button.onclick();
+  assert.match(button.textContent,/Offline/);
+  navigator.onLine=true;
+  reg.update=async()=>{};
+  await button.onclick();
+  assert.match(button.textContent,/Up to date/);
+  const messages=[];
+  const worker=Object.assign(new EventTarget(),{postMessage:m=>messages.push(m)});
+  reg.installing=worker;
+  reg.dispatchEvent(new Event('updatefound'));
+  assert.equal(button.disabled,true);
+  reg.installing=null;
+  reg.waiting=worker;
+  worker.state='installed';
+  worker.dispatchEvent(new Event('statechange'));
+  assert.match(button.textContent,/Update now/);
+  const click=button.onclick();
+  assert.deepEqual(messages,[]);
+  flush();
+  await click;
+  assert.deepEqual(messages,['APPLY_UPDATE']);
+  assert.equal(reloads,0);
+  sw.controller=worker;
+  sw.dispatchEvent(new Event('controllerchange'));
+  assert.equal(reloads,1);
+});
+
+test('service worker keeps the old cache until activation, and preserves unrelated caches',async()=>{
+  const handlers={},removed=[];
+  let skip=0, files;
+  const self={registration:{scope:'https://example.org/maths-maggot/'},clients:{claim(){}},
+    addEventListener:(event,cb)=>handlers[event]=cb,skipWaiting(){skip++}};
+  const script=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
+  const version=script.match(/const VERSION = '([^']+)'/)[1];
+  const caches={open:async()=>({addAll:r=>{files=r}}),keys:async()=>['other-app','mm-v6',version],delete:key=>removed.push(key)};
+  vm.runInNewContext(script,{self,caches,URL,Request});
+  let done;
+  const e={waitUntil(p){done=p}};
+  handlers.install(e);
+  await done;
+  assert(files.some(f=>f.url.endsWith('/js/updater.js')));
+  assert(files.every(f=>f.cache==='reload'));
+  assert.equal(skip,0);
+  assert.deepEqual(removed,[]);
+  handlers.message({...e,data:'APPLY_UPDATE'});
+  assert.equal(skip,1);
+  handlers.activate(e);
+  await done;
+  assert.deepEqual(removed,['mm-v6']);
+});
+
+test('another tab activating never reloads an ongoing lesson',async()=>{
+  const reg=Object.assign(new EventTarget(),{active:{postMessage(){}}});
+  const sw=Object.assign(new EventTarget(),{controller:reg.active,register:async()=>reg});
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{serviceWorker:sw}});
+  let reloads=0;
+  globalThis.location={reload(){reloads++}};
+  const home={classList:{contains:()=>true}};
+  const button={dataset:{},classList:{remove(){}}};
+  setupUpdates(button,home,async()=>{});
+  await Promise.resolve();
+  sw.controller={};
+  sw.dispatchEvent(new Event('controllerchange'));
+  assert.match(button.textContent,/Reload update/);
+  await button.onclick();
+  assert.equal(reloads,0);
+});

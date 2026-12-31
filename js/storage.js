@@ -132,6 +132,10 @@ class Store {
     return this._pending;
   }
 
+  whenSaved() {
+    return this._pending;
+  }
+
   get settings() {
     return this.state.settings;
   }

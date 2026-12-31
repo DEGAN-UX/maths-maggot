@@ -643,3 +643,21 @@ body.knobel {
   .options button { padding:6px; font-size:27px; }
   .prompt { font-size:18px; }
 }
+
+/* Keep updates on the home screen, outside play and the parent gate. */
+.title-nav { flex-wrap:wrap; align-items:center; row-gap:5px; }
+#update-app {
+  font-size:15px; font-weight:500; padding:8px 14px; min-height:44px;
+  border-radius:18px; color:var(--text); background:rgba(255,255,255,.13);
+}
+.knobel #update-app { order:-1; margin-right:auto; color:#235e58; background:#fffefa; }
+#update-app[data-ready=true] { background:#ffdb78; color:#243941; font-weight:650; }
+#update-app:disabled { opacity:.8; }
+@media (max-width:900px) and (orientation:landscape) {
+  .title-nav { gap:5px; }
+  .title-nav .btn-secondary, #update-app { font-size:14px; padding:6px 9px; }
+}
+@media (orientation:portrait), (max-width:550px) {
+  body:not(.knobel) #update-app { flex-basis:100%; }
+  .knobel .title-nav button { padding:7px 10px; font-size:14px; }
+}
