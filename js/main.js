@@ -1,3 +1,4 @@
+import { Lesson, menu } from './lesson.js';
 import { showProgress } from './progress.js';
 import { portrait, portraitLoaded } from './knobel.js';
 import { store } from './storage.js';
@@ -103,6 +104,7 @@ function startDemo() {
   world.knobel = knobel;
   world.resize();
   if (knobel) {
+    menu($('#study-menu'),store,startLesson);
     world.populate(0);
     world.cards = null;
     world.onTap = null;
@@ -215,7 +217,24 @@ const hud = {
 };
 
 // ---------- Play ----------
+function startLesson(topic) {
+  if (game) return;
+  audio.unlock();
+  applyAudioSettings();
+  cancelAnimationFrame(previewFrame);
+  hide('#screen-title');
+  show('#study');
+  requestWakeLock();
+  game = new Lesson($('#study'),store,topic,()=>{
+    game=null;
+    hide('#study');
+    goHome();
+  });
+  game.start();
+}
+
 async function play() {
+  if (S().knobel) return;
   if (!enabledOps(S().difficulty).length) return;
   audio.unlock();
   applyAudioSettings();
@@ -491,6 +510,12 @@ function renderSettings() {
         <button class="danger-btn" data-danger="all">${t('resetAll')}</button>
       </div>
     </div>`;
+  if (s.knobel) {
+    const fields = $('#tab-settings').querySelectorAll('.settings-grid > .field');
+    for (const i of [1,2,3]) fields[i].remove();
+    fields[4].querySelector('[data-toggle="penalty"]').closest('.toggle').remove();
+    fields[5].querySelector('a').remove();
+  }
 }
 
 function setPath(obj, path, value) {
@@ -613,7 +638,7 @@ $('#parent-done').addEventListener('click', () => {
 
 document.addEventListener('pointerdown', () => audio.unlock(), { capture: true });
 document.addEventListener('click', (e) => {
-  if (e.target.closest('.btn-primary, .btn-secondary, .btn-play')) audio.click();
+  if (!S().knobel && e.target.closest('.btn-primary, .btn-secondary, .btn-play')) audio.click();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && game?.pause()) show('#screen-pause');

@@ -43,6 +43,7 @@ function defaultState() {
       personalBest: {},
     },
     stats: {
+      lessons: [],
       days: {},
       gamesPlayed: 0,
       totalSquashed: 0,
@@ -175,6 +176,7 @@ class Store {
       o.correct++;
       o.ms += ms;
     }
+    if (q.extended) return this.save(['stats']);
     const m = this.stats.missed[q.key];
     if (!correct) {
       this.stats.missed[q.key] = {

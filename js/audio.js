@@ -283,10 +283,10 @@ class AudioEngine {
 
   // ---------- Music ----------
 
-  startMusic() {
+  startMusic(study = false) {
     if (!this.ctx || !this.musicOn) return;
     this.stopMusic();
-    this.music = new NervousMusic(this.ctx, this.musicBus, this.noiseBuffer);
+    this.music = study ? new StudyMusic(this.ctx, this.musicBus) : new NervousMusic(this.ctx, this.musicBus, this.noiseBuffer);
     this.music.start();
   }
 
@@ -447,3 +447,43 @@ class NervousMusic {
 }
 
 export const audio = new AudioEngine();
+
+// Slow overlapping voicings for Professor Knobel. The Web Audio clock keeps
+// each phrase independent of answering speed, with no ticking or percussion.
+class StudyMusic {
+  constructor(ctx,bus) {
+    this.ctx=ctx;
+    this.out=ctx.createGain();
+    this.out.gain.value=.65;
+    this.out.connect(bus);
+  }
+  start() {
+    const colours=[[50,57,64,66],[47,54,62,69],[43,55,59,66],[45,52,62,64],
+      [47,57,62,66],[42,54,61,69],[43,50,59,64],[45,57,61,66]];
+    let step=0;
+    const phrase=()=>{
+      const chord=colours[step++ % colours.length];
+      const ctx=this.ctx;
+      const note=(pitch,offset,volume,attack,length)=>{
+        const o=ctx.createOscillator(), g=ctx.createGain(), at=ctx.currentTime+offset;
+        o.frequency.value=midiHz(pitch);
+        g.gain.setValueAtTime(0,at);
+        g.gain.linearRampToValueAtTime(volume,at+attack);
+        g.gain.exponentialRampToValueAtTime(.0001,at+length);
+        o.connect(g).connect(this.out);
+        o.start(at);
+        o.stop(at+length+.02);
+      };
+      chord.forEach((pitch,i)=>note(pitch,i*.25,.13,1.55,9));
+      note(chord[2]+12,1.8,.064,.09,3.8);
+      if(step%3!==0)note(chord[3]+12,3.35,.045,.1,3.4);
+    };
+    phrase();
+    this.interval=setInterval(phrase,5300);
+  }
+  stop() {
+    clearInterval(this.interval);
+    this.out.gain.setTargetAtTime(0,this.ctx.currentTime,.08);
+    setTimeout(()=>this.out.disconnect(),550);
+  }
+}

@@ -556,3 +556,90 @@ canvas { height:100dvh; }
   #name-input { font-size:27px; }
   .toggle { font-size:15px; }
 }
+
+/* Professor Knobel's practice room */
+#study-menu, .knobel .hof-panel, .knobel #badges-btn,
+.knobel .title-main > :not(#knobel-preview):not(.game-picker) { display:none; }
+body.knobel {
+  background:#faf5e8; color:#233d48; --text:#233d48; --muted:#45636a;
+  --panel:#fffaf0; --panel-border:#ded9c9; --gold:#984b24; --accent:#116a63;
+}
+.knobel #screen-title, #study {
+  background:radial-gradient(ellipse 70% 85% at 0 100%,#d2e9dc 0 63%,transparent 63.2%),#fbf6e9;
+  overflow-y:auto; touch-action:pan-y;
+}
+.knobel .title-wrap { width:min(1160px,100%); margin:auto; flex:1 0 auto; }
+.knobel .title-main { flex:0 0 34%; min-width:0; }
+.knobel #knobel-preview { width:min(32vw,54dvh);height:auto;aspect-ratio:1; }
+.knobel .game-picker { background:#d2dfd6; border:0; max-width:100%; }
+.knobel .game-picker button { color:#305358; font-size:clamp(14px,1.6vw,19px); padding:8px 12px; }
+.knobel .game-picker button[aria-pressed=true] { background:white; box-shadow:0 2px 6px #19352e18; }
+.knobel #study-menu { display:block; flex:1; width:100%; }
+#study-menu h2,#study h2 { margin:0 0 3vh; font-size:clamp(24px,3.4vw,46px);font-weight:600;letter-spacing:-.025em; }
+#study-menu button,.options button,.study-home {
+  display:flex; align-items:center; gap:14px; padding:clamp(12px,2.4vh,24px);
+  border-radius:20px; background:#fffefa; text-align:left; font-size:clamp(16px,2vw,25px);
+  box-shadow:0 4px 0 #dcdacc; font-weight:550; transition:transform .16s;
+}
+#study-menu .suggest,.study-home { width:100%; background:#176b64;color:white;justify-content:space-between;box-shadow:0 4px 0 #0b514f; }
+.suggest span+span { font-size:.8em; font-weight:450; }
+#study-menu small { display:block; color:#587277;font-size:.74em;font-weight:450; }
+#study-menu .suggest small { color:#c4eee1; }
+.subjects { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vh,22px);margin:2.6vh 0; }
+.subjects i { display:grid;place-items:center;min-width:2em;height:2em;font-size:1.15em;font-style:normal;background:#d7ebe0;color:#126256;border-radius:35%; }
+.subjects button:nth-child(2n) i { background:#fbe1ce;color:#9b4821; }
+.subjects button:nth-child(3n) i { background:#e6e3fa;color:#544d83; }
+.knobel .modal { background:#19383f55; }
+.knobel .btn-secondary,.knobel .keypad button,.knobel .tab.active,.knobel .seg button.on { background:#fffefa;color:#20474b;border:1px solid #bacdc4; }
+.knobel .btn-primary,.knobel .switch.on { background:#176b64;color:white;box-shadow:0 3px 0 #154d48; }
+.knobel .switch:not(.on),.knobel .seg button,.knobel .field { background:#e0eae3; }
+.knobel .title-nav { justify-content:flex-end; }
+.knobel .title-nav button { flex:none; font-size:17px; padding:10px 20px; }
+#study { padding:clamp(12px,3vw,46px); }
+#study header { display:flex; align-items:center; gap:16px; font-size:clamp(18px,2.4vw,28px); }
+#study header strong { font-weight:500; }
+.study-step { margin-left:auto; color:#446968; font-variant-numeric:tabular-nums; }
+.study-pause { width:46px;height:46px;border-radius:50%;font-size:20px;background:#d8e9df; }
+.desk { flex:1 0 auto; display:flex; align-items:center; justify-content:center; gap:3vw; width:min(100%,1160px);margin:auto; }
+.desk canvas { position:static; width:min(31vw,53dvh);height:auto;aspect-ratio:1; }
+.sheet { width:min(100%,690px);text-align:center; }
+.problem { font-size:clamp(38px,6vw,84px);font-weight:550;margin:2vh 0 4vh; }
+.problem.story { font-size:clamp(22px,2.7vw,36px);line-height:1.28;font-weight:450;text-align:left; }
+.options { display:grid;grid-template-columns:repeat(2,1fr); gap:clamp(12px,2vh,24px); }
+.options button { justify-content:center; font-size:clamp(30px,5vw,60px); color:#164e4c; }
+.options .right { background:#b6e5cc; }
+.options button:disabled { opacity:.38; }
+.prompt,.sheet p { margin-top:3vh;min-height:1.5em;font-size:clamp(19px,2.3vw,32px);color:#22695f; }
+.study-home { width:auto; margin:auto; padding:14px 38px; }
+.session-log strong { text-align:right; }
+@media (orientation:portrait), (max-width:550px) {
+  .knobel .title-main { flex:none; }
+  .knobel .title-wrap { overflow:visible; gap:18px; }
+  .knobel #knobel-preview { width:18dvh; }
+  .knobel .game-picker { margin-top:4px; }
+  #study-menu h2 { text-align:center;margin-bottom:14px; }
+  #study-menu button { gap:6px; padding:12px 8px; font-size:clamp(14px,3.8vw,20px); }
+  #study-menu .suggest { padding:14px; font-size:18px; }
+  .subjects { gap:12px 9px; margin:14px 0; }
+  .subjects i { font-size:1em; min-width:1.7em; height:1.7em; }
+  .subjects button span { overflow-wrap:anywhere; }
+  .desk { flex-direction:column;gap:0; }
+  .desk canvas { width:min(38vw,22dvh); }
+  .sheet { padding:0 4px; }
+  .options button { min-height:66px; }
+  .problem.story { font-size:clamp(19px,5.3vw,30px); }
+  .session-log li { font-size:12px; }
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .knobel .title-wrap { align-items:center; }
+  #study-menu h2 { margin:0 0 8px; font-size:21px; }
+  #study-menu button { font-size:15px; padding:7px 9px; gap:6px; }
+  .subjects { margin:12px 0; gap:10px; }
+  .knobel .title-nav button { min-height:34px; padding:5px 16px; }
+  #study { padding:8px 18px; }
+  .study-pause { height:40px; width:40px; }
+  .problem { margin:3px 0 12px;font-size:32px; }
+  .problem.story { font-size:18px; }
+  .options button { padding:6px; font-size:27px; }
+  .prompt { font-size:18px; }
+}

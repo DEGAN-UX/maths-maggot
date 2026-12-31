@@ -1,3 +1,4 @@
+import { topicName } from './practice.js';
 import { OPS, SYMBOL } from './questions.js';
 import { getLang, t, fmtTime } from './i18n.js';
 import { summary } from './history.js';
@@ -64,6 +65,16 @@ export function showProgress(root, store) {
       const label = stamp(key,false)+' · '+v.n+' '+l.tried+' · '+v.correct+' '+l.right;
       return `<button aria-label="${label}" data-index="${i}"><i style="height:${v.n ? Math.max(4,100*v.n/max) : 0}%"></i><small>${tick ? stamp(key,true) : ''}</small></button>`;
     }).join('');
+    const de = getLang()==='de';
+    const sessions = store.stats.lessons.filter(s=>chosen==='all'||(s.day>=start && s.day<=today)).slice().reverse();
+    const lessonRows = sessions.map(s=>{
+      const time = Math.round(s.ms/1000);
+      const duration = Math.floor(time/60)+':'+String(time%60).padStart(2,'0');
+      const when = new Date(s.date).toLocaleString(locale,{dateStyle:'short',timeStyle:'short'});
+      return `<li><div><b>${topicName(s.topic,de)} · ${de?'Stufe':'Level'} ${s.stage}</b>
+      <small>${when} · ${s.first}/${s.count} ${l.right}</small></div>
+      <strong>${s.count} ${de?'Aufgaben':'questions'} · ${duration}</strong></li>`;
+    }).join('');
     const rows = OPS.map(op => {
       const v = ops[op];
       return `<li><span class="op-mark">${SYMBOL[op]}</span><div><b>${t(op)}</b><small>${count(v.correct)} / ${count(v.n)} · ${avg(v)}</small></div>
@@ -74,6 +85,7 @@ export function showProgress(root, store) {
       <div class="report-grid"><section><h3>${l.activity}</h3>
         ${values.some(([,v])=>v.n) ? '<div class="activity-bars">'+bars+'</div><output></output>' : '<p>'+l.empty+'</p>'}
       </section><section><h3>${l.detail}</h3><ul>${rows}</ul></section></div>
+      ${sessions.length ? `<section class="session-log"><h3>Professor Knobel · ${de?'Übungszeit':'Active solving time'}</h3><ul>${lessonRows}</ul></section>` : ''}
       ${undated > 0 ? '<p>'+l.earlier+'</p>' : ''}
       ${chosen === 'all' ? extras(store,l,locale) : ''}
       <p>${store.db ? l.saved : l.memory}</p>`;
