@@ -1,3 +1,4 @@
+import { localDay, recordDay } from './history.js';
 // Persistence in IndexedDB. State is loaded once at startup and kept in memory;
 // every save() writes the changed sections back. Falls back to memory-only if IndexedDB is unavailable.
 import { PRESETS } from './questions.js';
@@ -42,6 +43,7 @@ function defaultState() {
       personalBest: {},
     },
     stats: {
+      days: {},
       gamesPlayed: 0,
       totalSquashed: 0,
       ops: {
@@ -166,6 +168,7 @@ class Store {
 
   // ----- Per-question stats & spaced practice of missed facts -----
   recordAnswer(q, correct, ms) {
+    recordDay(this.stats, q.op, correct, ms);
     const o = this.stats.ops[q.op];
     o.n++;
     if (correct) {
@@ -204,10 +207,6 @@ class Store {
     const p = this.progress;
     return p.lastPlayDay === localDay(now) || p.lastPlayDay === localDay(new Date(now.getTime() - 86400000)) ? p.dayStreak : 0;
   }
-}
-
-function localDay(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 export const store = new Store();

@@ -45,8 +45,19 @@ export class World {
   }
 
   resize() {
+    const previous = this.w ? this.bounds : null;
     this.w = window.innerWidth;
     this.h = window.innerHeight;
+    if (this.topInset && this.hudRoot) this.topInset = this.hudRoot.getBoundingClientRect().height;
+    // Preserve the active question and move its targets into the new play area on rotation.
+    if (previous && this.maggots.length) {
+      const next = this.bounds;
+      for (const m of this.maggots) {
+        const dx = next.x + (m.head.x - previous.x) * next.w / previous.w - m.head.x;
+        const dy = next.y + (m.head.y - previous.y) * next.h / previous.h - m.head.y;
+        for (const p of m.pts) { p.x += dx; p.y += dy; }
+      }
+    }
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     for (const c of [this.canvas, this.fxCanvas]) {
       c.width = Math.round(this.w * this.dpr);
@@ -252,6 +263,7 @@ export class Game {
 
   start() {
     const w = this.world;
+    w.hudRoot = this.hud.root;
     w.topInset = this.hud.root.getBoundingClientRect().height;
     w.skin = skinById(this.store.progress.skin);
     w.populate(this.settings.maggots);

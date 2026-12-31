@@ -53,14 +53,18 @@ export class Cards {
       Math.abs(m.center.y - y) <= this.height / 2);
   }
   draw(ctx, b, visible) {
-    const size = Math.min(b.w * .32, b.h * .88);
-    portrait(ctx, 0, b.y + (b.h - size) / 2, size, this.time, this.selected && !this.correct);
+    const portraitMode = b.w < b.h || b.w < 500;
+    const size = portraitMode ? Math.min(b.w * .46, b.h * .29, Math.max(62, b.h - 260)) : Math.min(b.w * .32, b.h * .88);
+    portrait(ctx, portraitMode ? (b.w-size)/2 : 0, portraitMode ? b.y : b.y + (b.h-size)/2,
+      size, this.time, this.selected && !this.correct);
     if (!visible || !this.items.length) return;
     const n = this.items.length;
-    const cols = n <= 9 ? 3 : n <= 16 ? 4 : 5;
+    const cols = portraitMode ? (n <= 12 ? 3 : 4) : (n <= 9 ? 3 : n <= 16 ? 4 : 5);
     const rows = Math.ceil(n / cols);
-    const left = size + b.w * .015;
-    const dx = (b.w - left) / cols, dy = b.h * .92 / rows;
+    const left = b.x + (portraitMode ? 0 : size + b.w * .015);
+    const top = b.y + (portraitMode ? size : 0);
+    const available = b.y + b.h - top;
+    const dx = (b.x + b.w - left) / cols, dy = available * .94 / rows;
     this.width = Math.min(dx * .91, dy * 1.4);
     this.height = Math.min(dy * .84, dx * .83);
     const w = this.width, h = this.height;
@@ -72,7 +76,7 @@ export class Cards {
       const row = Math.floor(i / cols);
       const offset = (cols - Math.min(cols, n - row * cols)) / 2;
       const x = left + (offset + i % cols + .5) * dx;
-      const y = b.y + b.h * .04 + (row + .5) * dy;
+      const y = top + available * .03 + (row + .5) * dy;
       m.center = { x, y };
       const active = m === this.selected && (this.correct || this.time < .65);
       ctx.fillStyle = active ? (this.correct ? '#acff94' : '#ffad97') : m.golden ? '#ffd54a' : '#fff5da';

@@ -1,3 +1,4 @@
+import { showProgress } from './progress.js';
 import { portrait, portraitLoaded } from './knobel.js';
 import { store } from './storage.js';
 import { audio } from './audio.js';
@@ -240,7 +241,6 @@ async function enterFullscreen() {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen && !matchMedia('(display-mode: standalone)').matches) {
       await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     }
-    await screen.orientation?.lock?.('landscape');
   } catch {
     /* not supported – fine */
   }
@@ -438,7 +438,7 @@ function switchTab(name) {
   $('#tab-settings').classList.toggle('hidden', name !== 'settings');
   $('#tab-stats').classList.toggle('hidden', name !== 'stats');
   if (name === 'settings') renderSettings();
-  else renderStats();
+  else showProgress($('#tab-stats'), store);
 }
 
 function seg(name, options, current, multi = false) {
@@ -572,43 +572,6 @@ $('#tab-settings').addEventListener('input', (e) => {
   }
   store.save();
 });
-
-function renderStats() {
-  const st = store.stats;
-  const rows = OPS.map((op) => {
-    const o = st.ops[op];
-    const pct = o.n ? Math.round((o.correct / o.n) * 100) : 0;
-    const avg = o.correct ? (o.ms / o.correct / 1000).toFixed(1) + t('seconds') : '–';
-    return `<tr><td>${SYMBOL[op]} ${t(op)}</td><td>${o.n}</td><td>${o.n ? pct + '%' : '–'}</td><td>${avg}</td></tr>`;
-  }).join('');
-  const tricky = store
-    .missedList()
-    .sort((a, b) => b.misses - a.misses)
-    .slice(0, 16)
-    .map((m) => `<span>${m.text} = ${m.op === 'add' ? m.a + m.b : m.op === 'sub' ? m.a - m.b : m.op === 'mul' ? m.a * m.b : m.a / m.b} <small>(${m.misses}×)</small></span>`)
-    .join('');
-  const recent = st.recent
-    .slice(0, 10)
-    .map((g) => {
-      const d = new Date(g.date);
-      const val = g.mode === 'timed' ? `${g.score} ${t('coins')}` : fmtTime(g.timeMs);
-      const label = g.key.startsWith('timed') ? fmtDuration(Number(g.key.split('-')[1])) : `🏁 ${g.key.split('-')[1]}`;
-      return `<tr><td>${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td><td>${label}</td><td>${t('presetName')[g.preset] || ''}</td><td>${val}</td><td>${Math.round(g.accuracy * 100)}%</td></tr>`;
-    })
-    .join('');
-  $('#tab-stats').innerHTML = `
-    <div class="stat-cards">
-      <div>${t('gamesPlayed')}<b>${st.gamesPlayed}</b></div>
-      <div>${t('totalSquashed')}<b>${st.totalSquashed}</b></div>
-      <div>⭐ ${t('coins')}<b>${P().lifetimePoints.toLocaleString()}</b></div>
-      <div>🔥<b>${P().bestDayStreak}</b></div>
-    </div>
-    <table class="stats"><tr><th>${t('statsOp')}</th><th>${t('statsAnswered')}</th><th>${t('statsCorrect')}</th><th>${t('statsAvg')}</th></tr>${rows}</table>
-    <h3>${t('trickySums')}</h3>
-    <div class="tricky">${tricky || `<p>${t('noTricky')}</p>`}</div>
-    <h3>${t('recentGames')}</h3>
-    <table class="stats">${recent}</table>`;
-}
 
 // ---------- Wiring ----------
 $('#play-btn').addEventListener('click', play);
